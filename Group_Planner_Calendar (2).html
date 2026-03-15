@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group Planner Calendar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f4f0;--surface:#fff;--surface2:#f0eeea;--border:#e2dfd8;--border2:#ccc9c0;--text:#1a1916;--text2:#6b6860;--text3:#9e9b94;--today:#2563eb;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;flex-shrink:0}
+.header-left{display:flex;align-items:center;gap:12px}
+.app-title{font-size:17px;font-weight:600;letter-spacing:-0.02em}
+.nav-group{display:flex;align-items:center;gap:4px}
+.nav-btn{background:none;border:1px solid var(--border);border-radius:7px;width:30px;height:30px;cursor:pointer;font-size:14px;color:var(--text2);display:flex;align-items:center;justify-content:center;transition:all .15s}
+.nav-btn:hover{background:var(--surface2);border-color:var(--border2);color:var(--text)}
+.period-label{font-size:15px;font-weight:500;min-width:200px;text-align:center;letter-spacing:-.01em}
+.today-btn{background:none;border:1px solid var(--border);border-radius:7px;padding:4px 12px;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;color:var(--text2);transition:all .15s}
+.today-btn:hover{background:var(--surface2);color:var(--text)}
+.view-toggle{display:flex;background:var(--surface2);border-radius:8px;padding:3px;gap:2px}
+.view-btn{background:none;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;color:var(--text2);transition:all .15s}
+.view-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.add-event-btn{background:var(--today);color:#fff;border:none;border-radius:8px;padding:7px 16px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s}
+.add-event-btn:hover{background:#1d4ed8}
+
+/* LEGEND ROW */
+.legend-row{background:var(--surface);border-bottom:1px solid var(--border);padding:7px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.legend-section{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.legend-divider{width:1px;height:22px;background:var(--border);flex-shrink:0}
+.legend-section-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.legend-chip{display:flex;align-items:center;gap:5px;padding:3px 9px 3px 7px;border-radius:20px;border:1.5px solid transparent;transition:opacity .15s;user-select:none}
+.legend-chip.hidden{opacity:.3}
+.chip-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;cursor:pointer;transition:transform .1s}
+.chip-dot:hover{transform:scale(1.35)}
+.chip-name-input{border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;outline:none;cursor:pointer;padding:0 2px;border-radius:3px;transition:background .12s,box-shadow .12s}
+.chip-name-input:hover{background:rgba(255,255,255,.5)}
+.chip-name-input:focus{cursor:text;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(37,99,235,.35)}
+.chip-eye{font-size:10px;cursor:pointer;opacity:.5;line-height:1;transition:opacity .15s;margin-left:1px}
+.chip-eye:hover{opacity:1}
+.edit-hint{font-size:10px;color:var(--text3);font-style:italic;white-space:nowrap;margin-left:auto}
+
+/* CALENDAR */
+.cal-body{flex:1;overflow:auto;background:var(--bg)}
+.month-view{display:flex;flex-direction:column;height:100%}
+.dow-header{display:grid;grid-template-columns:repeat(7,1fr);background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.dow-cell{padding:8px;text-align:center;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);flex:1}
+.day-cell{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:6px;min-height:100px;background:var(--surface);cursor:pointer;transition:background .1s;display:flex;flex-direction:column}
+.day-cell:hover{background:#fafaf8}
+.day-cell.other-month{background:var(--bg)}
+.day-cell.other-month .day-num{color:var(--text3)}
+.day-num{font-size:13px;font-weight:500;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;margin-bottom:3px;flex-shrink:0}
+.day-cell.today .day-num{background:var(--today);color:#fff}
+.day-events{display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.event-pill{font-size:11px;font-weight:500;padding:2px 6px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid;transition:filter .1s;line-height:1.5}
+.event-pill:hover{filter:brightness(.92)}
+.event-pill.recurring-pill::after{content:'↻';margin-left:3px;opacity:.6;font-size:9px}
+.more-tag{font-size:10px;color:var(--text3);padding:1px 4px;cursor:pointer}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(2px)}
+.modal{background:var(--surface);border-radius:14px;padding:24px;width:400px;max-width:calc(100vw - 32px);box-shadow:0 20px 60px rgba(0,0,0,.22)}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:18px;letter-spacing:-.01em}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--today)}
+.field textarea{resize:vertical;height:60px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.btn{padding:7px 15px;border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:none;color:var(--text2);transition:all .15s}
+.btn:hover{background:var(--surface2);color:var(--text)}
+.btn.primary{background:var(--today);color:#fff;border-color:var(--today)}
+.btn.primary:hover{background:#1d4ed8}
+.btn.danger{color:#dc2626;border-color:#fecaca}
+.btn.danger:hover{background:#fee2e2}
+.btn.warn{color:#d97706;border-color:#fde68a}
+.btn.warn:hover{background:#fef3c7}
+.swatch-row{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.swatch-dot{width:13px;height:13px;border-radius:50%;border:2px solid;flex-shrink:0}
+.swatch-label{font-size:12px;font-weight:500}
+
+/* RECUR SECTION */
+.recur-box{background:var(--surface2);border-radius:9px;padding:12px;margin-bottom:13px}
+.recur-box .recur-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.recur-toggle{cursor:pointer;user-select:none;display:flex;align-items:center;gap:5px}
+.recur-toggle input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--today)}
+.recur-fields{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.recur-fields input[type=date]{width:100%;padding:6px 10px;border:1px solid var(--border2);border-radius:7px;font-size:13px;font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);outline:none}
+.recur-fields input[type=date]:focus{border-color:var(--today)}
+.recur-info{font-size:11px;color:var(--text2);margin-top:4px;line-height:1.5}
+.recur-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:12px;background:#dbeafe;color:#1e40af;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <span class="app-title">&#128197; Group Planner</span>
+      <div class="nav-group">
+        <button class="nav-btn" onclick="navigate(-1)">&#8249;</button>
+        <div class="period-label" id="periodLabel"></div>
+        <button class="nav-btn" onclick="navigate(1)">&#8250;</button>
+        <button class="today-btn" onclick="goToday()">Today</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="view-toggle">
+        <button class="view-btn active" id="btnMonth" onclick="setView('month')">Month</button>
+        <button class="view-btn" id="btnWeek" onclick="setView('week')">Week</button>
+      </div>
+      <button class="add-event-btn" onclick="openModal(null)">
+        <span style="font-size:16px;line-height:1">+</span> Add Event
+      </button>
+    </div>
+  </div>
+
+  <!-- LEGEND ROW — Me + Friends side by side -->
+  <div class="legend-row">
+    <span class="legend-section-label">Me</span>
+    <div class="legend-section" id="meSection"></div>
+    <div class="legend-divider"></div>
+    <span class="legend-section-label">Friends</span>
+    <div class="legend-section" id="friendsSection"></div>
+    <span class="edit-hint">&#9998; click name to rename &nbsp;&#9679; dot = show/hide</span>
+  </div>
+
+  <div class="cal-body" id="calBody"></div>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+/* ── PALETTE ── */
+const PALETTE=[
+  {bgHex:'#f0fdf4',bdHex:'#16a34a',txHex:'#14532d'}, // Me — green
+  {bgHex:'#ede9fe',bdHex:'#7c3aed',txHex:'#4c1d95'}, // F1 purple
+  {bgHex:'#fee2e2',bdHex:'#dc2626',txHex:'#7f1d1d'}, // F2 red
+  {bgHex:'#fce7f3',bdHex:'#db2777',txHex:'#831843'}, // F3 pink
+  {bgHex:'#fef3c7',bdHex:'#d97706',txHex:'#78350f'}, // F4 amber
+  {bgHex:'#e0f2fe',bdHex:'#0284c7',txHex:'#0c4a6e'}, // F5 blue
+  {bgHex:'#d1fae5',bdHex:'#059669',txHex:'#064e3b'}, // F6 teal
+];
+
+// Index 0 = "Me", indices 1-6 = Friends
+let PEOPLE=[
+  {name:'Me',    ...PALETTE[0]},
+  {name:'Friend 1',...PALETTE[1]},
+  {name:'Friend 2',...PALETTE[2]},
+  {name:'Friend 3',...PALETTE[3]},
+  {name:'Friend 4',...PALETTE[4]},
+  {name:'Friend 5',...PALETTE[5]},
+  {name:'Friend 6',...PALETTE[6]},
+];
+
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+let view='month', today=new Date(), cursor=new Date(2026,2,1);
+let hidden=new Set(), nextId=200, nextGid=10;
+
+// Events: normal → {id, gid:null, title, date, person, note}
+// Recurring series → gid links them; master has isMaster:true
+let events=[
+  {id:1,gid:null,title:'Weekend Trip',   date:'2026-03-21',person:1,note:'Goa'},
+  {id:2,gid:null,title:'Birthday Party', date:'2026-03-22',person:2,note:''},
+  {id:3,gid:null,title:'Movie Night',    date:'2026-03-28',person:3,note:''},
+  {id:4,gid:null,title:'Hiking Plan',    date:'2026-04-04',person:4,note:'Sanjay Gandhi'},
+  {id:5,gid:null,title:'Dinner Outing',  date:'2026-04-10',person:5,note:''},
+  {id:6,gid:null,title:'Cricket Match',  date:'2026-04-12',person:6,note:'Oval Maidan'},
+  {id:7,gid:null,title:'Morning Run',    date:'2026-03-17',person:0,note:'6km loop'},
+];
+
+/* ── UTILS ── */
+function fmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addDays(ds,n){const d=new Date(ds);d.setDate(d.getDate()+n);return fmtDate(d)}
+function visibleOn(ds){return events.filter(e=>e.date===ds&&!hidden.has(e.person))}
+
+/* ── LEGEND ── */
+function buildLegend(){
+  // Me chip (index 0)
+  document.getElementById('meSection').innerHTML=chipHTML(0);
+  // Friend chips (1-6)
+  document.getElementById('friendsSection').innerHTML=PEOPLE.slice(1).map((_,i)=>chipHTML(i+1)).join('');
+}
+
+function chipHTML(i){
+  const p=PEOPLE[i];
+  return `<div class="legend-chip ${hidden.has(i)?'hidden':''}" style="background:${p.bgHex};border-color:${p.bdHex}">
+    <div class="chip-dot" style="background:${p.bdHex}" onclick="togglePerson(${i})"></div>
+    <input class="chip-name-input" id="cname${i}" style="color:${p.txHex};width:${Math.max(p.name.length,5)}ch"
+      value="${p.name}" title="Click to rename"
+      onclick="event.stopPropagation()"
+      oninput="this.style.width=Math.max(this.value.length,5)+'ch'"
+      onkeydown="chipKey(event,${i})" onblur="commitName(${i})"/>
+    <span class="chip-eye" onclick="togglePerson(${i})">${hidden.has(i)?'&#128065;':'&#10003;'}</span>
+  </div>`;
+}
+
+function chipKey(e,i){if(e.key==='Enter')e.target.blur();if(e.key==='Escape'){e.target.value=PEOPLE[i].name;e.target.blur();}}
+function commitName(i){const v=document.getElementById('cname'+i).value.trim();if(v)PEOPLE[i].name=v;buildLegend();render();}
+function togglePerson(i){if(hidden.has(i))hidden.delete(i);else hidden.add(i);buildLegend();render();}
+
+/* ── NAV ── */
+function navigate(dir){if(view==='month')cursor.setMonth(cursor.getMonth()+dir);else cursor.setDate(cursor.getDate()+dir*7);render();}
+function goToday(){cursor=new Date(today.getFullYear(),today.getMonth(),1);render();}
+function setView(v){
+  view=v;
+  if(v==='week')cursor=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  document.getElementById('btnMonth').classList.toggle('active',v==='month');
+  document.getElementById('btnWeek').classList.toggle('active',v==='week');
+  render();
+}
+
+/* ── RENDER ── */
+function render(){if(view==='month')renderMonth();else renderWeek();}
+
+function renderMonth(){
+  const y=cursor.getFullYear(),m=cursor.getMonth();
+  document.getElementById('periodLabel').textContent=MONTHS[m]+' '+y;
+  const fd=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),dip=new Date(y,m,0).getDate();
+  let cells=[];
+  for(let i=0;i<fd;i++){const d=dip-fd+1+i,mm=m===0?11:m-1,yy=m===0?y-1:y;cells.push({d,cur:false,ds:`${yy}-${String(mm+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`});}
+  for(let i=1;i<=dim;i++)cells.push({d:i,cur:true,ds:`${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`});
+  const rem=cells.length%7===0?0:7-cells.length%7;
+  for(let i=1;i<=rem;i++){const mm=m===11?0:m+1,yy=m===11?y+1:y;cells.push({d:i,cur:false,ds:`${yy}-${String(mm+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`});}
+  const ts=fmtDate(today);
+  let h=`<div class="month-view"><div class="dow-header">${DAYS.map(d=>`<div class="dow-cell">${d}</div>`).join('')}</div><div class="month-grid">`;
+  cells.forEach(c=>{
+    const isT=c.ds===ts,evs=visibleOn(c.ds),show=evs.slice(0,3),more=evs.length-3;
+    h+=`<div class="day-cell ${c.cur?'':'other-month'} ${isT?'today':''}" onclick="openModal('${c.ds}')">
+      <div class="day-num">${c.d}</div>
+      <div class="day-events">
+        ${show.map(e=>{const p=PEOPLE[e.person];return`<div class="event-pill ${e.gid?'recurring-pill':''}" style="background:${p.bgHex};color:${p.txHex};border-left-color:${p.bdHex}" onclick="event.stopPropagation();editEvent(${e.id})"><b>${p.name}:</b> ${e.title}</div>`;}).join('')}
+        ${more>0?`<div class="more-tag">+${more} more</div>`:''}
+      </div></div>`;
+  });
+  h+='</div></div>';
+  document.getElementById('calBody').innerHTML=h;
+}
+
+function renderWeek(){
+  const base=new Date(cursor);base.setDate(base.getDate()-base.getDay());
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);return d;});
+  const f=days[0],l=days[6];
+  document.getElementById('periodLabel').textContent=f.getMonth()===l.getMonth()?
+    MONTHS[f.getMonth()]+' '+f.getDate()+'–'+l.getDate()+', '+l.getFullYear():
+    MONTHS[f.getMonth()]+' '+f.getDate()+' – '+MONTHS[l.getMonth()]+' '+l.getDate()+', '+l.getFullYear();
+  const ts=fmtDate(today);
+  let h=`<div style="overflow:auto;height:100%"><table style="width:100%;border-collapse:collapse;background:var(--surface)">
+    <thead><tr><th style="width:80px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)"></th>
+    ${days.map(d=>{const isT=fmtDate(d)===ts;return`<th style="border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:8px 4px;text-align:center;font-weight:400">
+      <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">${DAYS[d.getDay()]}</div>
+      <div style="font-size:20px;font-weight:300;color:${isT?'var(--today)':'var(--text)'};${isT?'font-weight:600':''}">${d.getDate()}</div>
+    </th>`;}).join('')}
+    </tr></thead><tbody>`;
+
+  // All-day row
+  h+=`<tr><td style="font-size:10px;color:var(--text3);text-align:right;padding:4px 6px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);white-space:nowrap">all day</td>`;
+  days.forEach(d=>{
+    const ds=fmtDate(d),evs=visibleOn(ds);
+    h+=`<td style="border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:3px;vertical-align:top;cursor:pointer;min-width:80px" onclick="openModal('${ds}')">
+      ${evs.map(e=>{const p=PEOPLE[e.person];return`<div class="event-pill ${e.gid?'recurring-pill':''}" style="background:${p.bgHex};color:${p.txHex};border-left-color:${p.bdHex};margin-bottom:2px" onclick="event.stopPropagation();editEvent(${e.id})"><b>${p.name}:</b> ${e.title}</div>`;}).join('')}
+    </td>`;
+  });
+  h+='</tr></tbody></table></div>';
+  document.getElementById('calBody').innerHTML=h;
+}
+
+/* ── MODAL ── */
+function openModal(ds){
+  showModal({id:null,gid:null,title:'',date:ds||fmtDate(today),person:0,note:''});
+}
+
+function editEvent(id){
+  const e=events.find(x=>x.id===id);if(e)showModal({...e});
+}
+
+function showModal(ev){
+  const isEdit=!!ev.id,p=PEOPLE[ev.person||0];
+  const isRecurring=ev.gid!=null;
+  // For recurring events, find all dates in the series
+  let seriesDates=[];
+  if(isRecurring){
+    seriesDates=events.filter(e=>e.gid===ev.gid).map(e=>e.date).sort();
+  }
+
+  document.getElementById('modalRoot').innerHTML=`
+  <div class="overlay" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">${isEdit?'Edit Event':'New Event'}</div>
+
+    ${isRecurring?`<div class="recur-badge">&#8635; Recurring series &nbsp;·&nbsp; ${seriesDates.length} dates</div>`:''}
+
+    <div class="field"><label>Title</label>
+      <input id="mTitle" value="${ev.title||''}" placeholder="What's happening?" autofocus/></div>
+
+    <div class="two-col">
+      <div class="field"><label>Date</label>
+        <input id="mDate" type="date" value="${ev.date||fmtDate(today)}" ${isRecurring?'disabled':''}/></div>
+      <div class="field"><label>Person</label>
+        <select id="mPerson" onchange="updateSwatch()">
+          ${PEOPLE.map((p,i)=>`<option value="${i}" ${(ev.person||0)===i?'selected':''}>${p.name}</option>`).join('')}
+        </select></div>
+    </div>
+
+    <div class="swatch-row">
+      <div class="swatch-dot" id="swDot" style="background:${p.bgHex};border-color:${p.bdHex}"></div>
+      <span class="swatch-label" id="swName" style="color:${p.txHex}">${p.name}</span>
+    </div>
+
+    <div class="field"><label>Notes</label>
+      <textarea id="mNote">${ev.note||''}</textarea></div>
+
+    <!-- REPEAT SECTION (only for new events) -->
+    ${!isEdit?`
+    <div class="recur-box">
+      <div class="recur-title">
+        <label class="recur-toggle">
+          <input type="checkbox" id="recurOn" onchange="toggleRecurFields()"/> Repeat across date range
+        </label>
+      </div>
+      <div class="recur-fields" id="recurFields" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label style="font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.04em;display:block;margin-bottom:3px">FROM</label>
+            <input type="date" id="recurFrom" value="${ev.date||fmtDate(today)}"/></div>
+          <div><label style="font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.04em;display:block;margin-bottom:3px">TO</label>
+            <input type="date" id="recurTo" oninput="updateRecurPreview()"/></div>
+        </div>
+        <div class="recur-info" id="recurPreview">Pick a date range — one event will be created for each day.</div>
+      </div>
+    </div>`:
+    // Edit recurring: show series management
+    isRecurring?`
+    <div class="recur-box">
+      <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Series dates</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8">${seriesDates.map(d=>`<span style="display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:1px 7px;margin:2px">${d}</span>`).join('')}</div>
+    </div>`:''}
+
+    <div class="modal-actions">
+      ${isEdit&&!isRecurring?`<button class="btn danger" onclick="deleteSingle(${ev.id})">Delete</button>`:''}
+      ${isRecurring?`<button class="btn danger" onclick="deleteSeries(${ev.gid})">Delete series</button>`:''}
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      ${isRecurring?
+        `<button class="btn primary" onclick="saveSeries(${ev.gid})">Save all in series</button>`:
+        `<button class="btn primary" onclick="saveEvent(${ev.id||'null'})">Save</button>`}
+    </div>
+  </div></div>`;
+}
+
+function toggleRecurFields(){
+  const on=document.getElementById('recurOn').checked;
+  document.getElementById('recurFields').style.display=on?'flex':'none';
+}
+
+function updateRecurPreview(){
+  const from=document.getElementById('recurFrom').value;
+  const to=document.getElementById('recurTo').value;
+  if(!from||!to){document.getElementById('recurPreview').textContent='Pick a date range.';return;}
+  const f=new Date(from),t=new Date(to);
+  if(t<f){document.getElementById('recurPreview').textContent='End date must be after start date.';return;}
+  const days=Math.round((t-f)/(1000*60*60*24))+1;
+  document.getElementById('recurPreview').textContent=`${days} event${days>1?'s':''} will be created (${from} → ${to}). Editing any one updates the whole series.`;
+}
+
+function updateSwatch(){
+  const p=PEOPLE[parseInt(document.getElementById('mPerson').value)];
+  document.getElementById('swDot').style.cssText=`width:13px;height:13px;border-radius:50%;border:2px solid;background:${p.bgHex};border-color:${p.bdHex}`;
+  document.getElementById('swName').style.color=p.txHex;
+  document.getElementById('swName').textContent=p.name;
+}
+
+function saveEvent(id){
+  const title=document.getElementById('mTitle').value.trim();
+  if(!title){document.getElementById('mTitle').style.borderColor='#dc2626';return;}
+  const person=parseInt(document.getElementById('mPerson').value);
+  const note=document.getElementById('mNote').value;
+  const recurOn=document.getElementById('recurOn')&&document.getElementById('recurOn').checked;
+
+  if(!id&&recurOn){
+    // Create recurring series
+    const from=document.getElementById('recurFrom').value;
+    const to=document.getElementById('recurTo').value;
+    if(!from||!to||new Date(to)<new Date(from)){
+      alert('Please set a valid date range for repeating.');return;
+    }
+    const gid=nextGid++;
+    let cur=new Date(from);
+    const end=new Date(to);
+    while(cur<=end){
+      events.push({id:nextId++,gid,title,date:fmtDate(cur),person,note});
+      cur.setDate(cur.getDate()+1);
+    }
+  } else {
+    // Single event
+    const date=document.getElementById('mDate').value;
+    const obj={id:id||nextId++,gid:null,title,date,person,note};
+    if(id){const i=events.findIndex(e=>e.id===id);if(i>=0)events[i]=obj;}
+    else events.push(obj);
+  }
+  closeModal();render();
+}
+
+function saveSeries(gid){
+  const title=document.getElementById('mTitle').value.trim();
+  if(!title){document.getElementById('mTitle').style.borderColor='#dc2626';return;}
+  const person=parseInt(document.getElementById('mPerson').value);
+  const note=document.getElementById('mNote').value;
+  // Update all events in the series
+  events=events.map(e=>e.gid===gid?{...e,title,person,note}:e);
+  closeModal();render();
+}
+
+function deleteSingle(id){
+  if(confirm('Delete this event?')){events=events.filter(e=>e.id!==id);closeModal();render();}
+}
+
+function deleteSeries(gid){
+  const count=events.filter(e=>e.gid===gid).length;
+  if(confirm(`Delete all ${count} events in this series?`)){
+    events=events.filter(e=>e.gid!==gid);closeModal();render();
+  }
+}
+
+function closeModal(){document.getElementById('modalRoot').innerHTML='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+buildLegend();render();
+</script>
+</body>
+</html>
